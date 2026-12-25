@@ -20,6 +20,6 @@ Os conteúdos abrangem diferentes áreas, incluindo:
 
 ---
 
-**Henrique Ferreira **
+**Henrique Ferreira**
 
 Security Research | Offensive Security
