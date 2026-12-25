@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Estudo de caso de uma simulação controlada de phishing com GoPhish e Evilginx 3.3.">
+  <title>Simulação de Phishing | Z00d</title>
+  <link rel="stylesheet" href="../assets/css/style.css"><script src="../assets/js/main.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../index.html"><span class="brand-mark">Z</span><span>Henrique Ferreira <small> / Z00d</small></span></a>
+  <button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  <nav class="nav"><a href="../index.html">Início</a><a href="../writeups/index.html">Write-ups</a><a class="active" href="index.html">Projetos</a><a href="../about.html">Sobre</a><a class="nav-github" href="https://github.com/Henrique-Ferreira-Ferro" target="_blank" rel="noreferrer">GitHub ↗</a></nav>
+</header>
+<main class="article-layout">
+<article class="article">
+  <a class="back-link" href="index.html">← Voltar aos projetos</a>
+  <p class="eyebrow">PROJECT / OFFENSIVE SECURITY</p>
+  <h1>Simulação controlada de phishing com GoPhish e Evilginx</h1>
+  <p class="lead">Estudo prático sobre planejamento de campanha, infraestrutura, engenharia social e mecanismos de autenticação. O projeto foi conduzido em ambiente controlado, com participantes que autorizaram previamente o teste.</p>
+  <div class="article-meta"><span class="tag">RED TEAM</span><span class="tag tag-muted">AWARENESS</span><span class="tag tag-muted">AiTM</span><span class="meta">2026 · Custo reportado: menos de R$ 55</span></div>
+  <div class="notice"><strong>Nota ética:</strong> exercício controlado, com escopo previamente combinado e autorização dos participantes. Este estudo de caso não publica domínios de campanha, páginas clonadas, credenciais, tokens ou instruções operacionais para replicar a captura de sessões.</div>
+
+  <h2 id="summary">1. Resumo executivo</h2>
+  <p>O objetivo foi compreender, na prática, como uma campanha de phishing é planejada e executada, considerando não apenas as ferramentas, mas também infraestrutura, escolha do cenário, engenharia social, controles de segurança e análise dos resultados.</p>
+  <p>O projeto foi conduzido com orçamento máximo definido de R$ 100 e terminou com custo inferior a R$ 55. Mais importante do que o custo foi a documentação das decisões, falhas, bloqueios e mudanças de abordagem ao longo do experimento.</p>
+
+  <h2 id="scope">2. Escopo e metodologia</h2>
+  <p>Antes da execução, foram estabelecidos três princípios:</p>
+  <ul><li>Limite de orçamento de R$ 100;</li><li>Ambiente controlado e autorizado;</li><li>Registro das decisões técnicas, erros e bloqueios.</li></ul>
+  <p>A campanha foi dividida em duas fases com contextos distintos. A primeira utilizou um cenário relacionado ao Microsoft 365; a segunda foi adaptada para uma plataforma mais familiar aos participantes. Essa separação permitiu observar como a relevância do contexto influencia a resposta a uma mensagem.</p>
+
+  <h2 id="architecture">3. Arquitetura e ferramentas</h2>
+  <p>Foram utilizadas duas ferramentas com funções complementares:</p>
+  <ul>
+    <li><strong>GoPhish:</strong> gerenciamento da campanha de conscientização, mensagens e páginas de simulação.</li>
+    <li><strong>Evilginx 3.3:</strong> utilizado na fase Microsoft para estudar o modelo Adversary-in-the-Middle (AiTM) e os riscos associados a tokens de sessão.</li>
+  </ul>
+  <p>A infraestrutura foi hospedada em uma instância e2-micro da Google Cloud Platform. O projeto também envolveu registro de domínio e serviço de e-mail para a execução controlada das mensagens.</p>
+  <p>Na fase Shopee, a página de simulação foi personalizada e não dependeu de um phishlet do Evilginx. O objetivo dessa etapa era avaliar a influência do contexto e da familiaridade com o serviço apresentado.</p>
+
+  <h2 id="observations">4. Observações técnicas e obstáculos</h2>
+  <h3>4.1 Limitações de manutenção no cenário AiTM</h3>
+  <p>O teste evidenciou que componentes de simulação baseados em fluxos de autenticação podem ser sensíveis a mudanças no serviço legítimo. Alterações em caminhos de autenticação, cookies e cabeçalhos podem afetar a compatibilidade da simulação.</p>
+  <h3>4.2 Reputação de domínio</h3>
+  <p>O domínio utilizado na fase inicial foi sinalizado por serviços de detecção de phishing. Isso demonstrou como idade, reputação e semelhança com marcas conhecidas podem influenciar a classificação de uma mensagem ou domínio.</p>
+  <h3>4.3 Entregabilidade de e-mail</h3>
+  <p>Os testes também encontraram bloqueios em provedores de envio. A experiência reforçou que a entrega da mensagem é influenciada por políticas do provedor e sinais de reputação, e não apenas pela configuração da campanha.</p>
+
+  <h2 id="results">5. Resultados observados</h2>
+  <div class="table-wrap"><table><thead><tr><th>Fase</th><th>Abordagem</th><th>Resultado reportado</th></tr></thead><tbody>
+  <tr><td>Microsoft 365</td><td>Cenário de alerta relacionado ao serviço</td><td>Nenhum clique registrado na fase.</td></tr>
+  <tr><td>Shopee</td><td>Cenário adaptado a um serviço familiar ao público</td><td>1 interação completa com envio de credenciais em 7 mensagens enviadas.</td></tr>
+  </tbody></table></div>
+  <p>O resultado mais relevante não foi a taxa de interação isoladamente, mas a diferença entre os cenários. A primeira campanha teve baixa identificação com a rotina dos participantes. A segunda utilizou um serviço mais presente no cotidiano do público e produziu uma resposta diferente.</p>
+  <p>O experimento sugere que a plausibilidade contextual é um fator importante em simulações de conscientização. Os números devem ser interpretados dentro do escopo pequeno e controlado deste teste, sem generalização para outras populações.</p>
+
+  <h2 id="mfa">6. Aprendizado sobre MFA e sessão</h2>
+  <p>A fase AiTM permitiu observar uma distinção importante: autenticação multifator e proteção da sessão são camadas relacionadas, mas não equivalentes. Em determinados cenários de proxy adversário, um usuário pode concluir o fluxo de autenticação legítimo e, ainda assim, ter sua sessão exposta.</p>
+  <p>Fatores TOTP não são resistentes a phishing por si só. Métodos vinculados à origem do serviço, como FIDO2/WebAuthn, oferecem proteção mais forte contra páginas impostoras e proxies de phishing. Isso não elimina a necessidade de controles adicionais, monitoramento e proteção de sessão.</p>
+
+  <h2 id="defense">7. Implicações defensivas</h2>
+  <ul>
+    <li>Adotar autenticação resistente a phishing, como FIDO2/WebAuthn, sempre que possível.</li>
+    <li>Monitorar sinais de risco de sessão e padrões anômalos de autenticação.</li>
+    <li>Manter SPF, DKIM e DMARC corretamente configurados, com política alinhada à maturidade do domínio.</li>
+    <li>Acompanhar reputação de domínios e indicadores relacionados a campanhas maliciosas.</li>
+    <li>Desenhar simulações de conscientização considerando o contexto real dos públicos, sem coletar ou reter senhas reais.</li>
+    <li>Restringir interfaces administrativas de ferramentas de simulação e revisar a exposição da infraestrutura.</li>
+  </ul>
+
+  <h2 id="lessons">8. O que eu faria diferente</h2>
+  <p>Em uma próxima execução, priorizaria desde o início o isolamento das interfaces administrativas, a minimização dos dados coletados e o uso de mecanismos que registrem apenas o evento de submissão, sem armazenar credenciais ou tokens. Também formalizaria métricas e critérios de sucesso antes da campanha, para facilitar a comparação entre fases.</p>
+
+  <h2 id="references">9. Referências e documentação</h2>
+  <ul>
+    <li><a href="https://www.linkedin.com/pulse/como-uma-campanha-de-phishing-r-55-me-ensinou-mais-sobre-ferreira-ouyqf/" target="_blank" rel="noreferrer">Artigo original no LinkedIn</a></li>
+    <li><a href="https://getgophish.com/" target="_blank" rel="noreferrer">GoPhish</a></li>
+    <li><a href="https://github.com/kgretzky/evilginx2" target="_blank" rel="noreferrer">Evilginx</a></li>
+    <li><a href="https://fidoalliance.org/fido2/" target="_blank" rel="noreferrer">FIDO2 — FIDO Alliance</a></li>
+    <li><a href="https://www.rfc-editor.org/rfc/rfc7489" target="_blank" rel="noreferrer">RFC 7489 — DMARC</a></li>
+  </ul>
+  <p class="back-bottom"><a href="index.html">← Voltar aos projetos</a></p>
+</article>
+<aside class="toc"><strong>Nesta página</strong><a href="#summary">Resumo executivo</a><a href="#scope">Escopo</a><a href="#architecture">Arquitetura</a><a href="#observations">Obstáculos</a><a href="#results">Resultados</a><a href="#mfa">MFA e sessão</a><a href="#defense">Defesa</a><a href="#lessons">Melhorias</a><a href="#references">Referências</a></aside>
+</main>
+<footer class="site-footer"><span>© <span id="year"></span> Henrique Ferreira · Z00d</span><span>Projeto de segurança ofensiva</span></footer>
+</body></html>

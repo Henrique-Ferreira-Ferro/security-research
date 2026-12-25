@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Write-up da sala Checkmate do TryHackMe: brute force, OSINT, wordlists personalizadas e password cracking.">
+  <title>Checkmate | TryHackMe — Z00d</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <script src="../assets/js/main.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../index.html"><span class="brand-mark">Z</span><span>Henrique Ferreira <small> / Z00d</small></span></a>
+  <button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
+  <nav class="nav" aria-label="Navegação principal">
+    <a href="../index.html">Início</a><a class="active" href="index.html">Write-ups</a>
+    <a href="../projects/index.html">Projetos</a><a href="../about.html">Sobre</a>
+    <a class="nav-github" href="https://github.com/Henrique-Ferreira-Ferro" target="_blank" rel="noreferrer">GitHub ↗</a>
+  </nav>
+</header>
+<main class="article-layout">
+<article class="article">
+  <a class="back-link" href="index.html">← Voltar aos write-ups</a>
+  <p class="eyebrow">TRYHACKME / PASSWORD ATTACKS</p>
+  <h1>Checkmate</h1>
+  <p class="lead">Laboratório dedicado a técnicas de descoberta e recuperação de credenciais, com ênfase na construção de wordlists orientadas por contexto e no uso adequado de ferramentas de password cracking.</p>
+  <div class="article-meta"><span class="tag">TRYHACKME</span><span class="tag tag-muted">CREDENTIALS</span><span class="tag tag-muted">LINUX</span><span class="meta">Última atualização: 02/08/2026 · 5 desafios</span></div>
+  <div class="notice"><strong>Ambiente:</strong> conteúdo referente à sala Checkmate do TryHackMe, executada em laboratório autorizado. Os endereços MACHINE_IP são marcadores e devem ser substituídos pelo IP atribuído à instância.</div>
+
+  <h2 id="overview">1. Visão geral e objetivo</h2>
+  <p>A sala Checkmate reúne cinco desafios independentes relacionados à autenticação e à descoberta de senhas. Ao longo das etapas, são exploradas abordagens que vão desde ataques de dicionário até a geração de listas personalizadas com informações obtidas por reconhecimento.</p>
+  <p>O principal aprendizado é que a qualidade e a pertinência da wordlist podem ter impacto maior do que simplesmente aumentar o volume de tentativas.</p>
+  <ul><li>Brute force e dictionary attacks;</li><li>OSINT e engenharia social;</li><li>Geração de wordlists personalizadas;</li><li>Identificação de hashes e password cracking;</li><li>Enumeração de serviços de autenticação.</li></ul>
+
+  <h2 id="initial">2. Acesso inicial à aplicação</h2>
+  <p>Após iniciar a máquina, a aplicação principal ficou disponível na porta 5000:</p>
+  <pre><code>http://MACHINE_IP:5000</code></pre>
+  <p>A página apresentava as instruções para iniciar os desafios. A partir delas, cada etapa direcionava para um serviço ou conjunto de informações específico.</p>
+
+  <h2 id="challenge1">3. Desafio 1 — Painel administrativo</h2>
+  <p>O primeiro painel estava disponível na porta 5001. Durante a análise do formulário, o placeholder do campo de usuário indicava <code>admin</code>, fornecendo uma hipótese inicial para o nome da conta.</p>
+  <p>Sem uma pista específica para a senha, foi utilizada uma abordagem de dicionário com uma lista conhecida, através do Hydra:</p>
+  <pre><code>hydra \\
+  -l admin \\
+  -P /usr/share/wordlists/rockyou.txt \\
+  MACHINE_IP \\
+  http-post-form \\
+  "/login:username=^USER^&amp;password=^PASS^:F=Invalid credentials" \\
+  -s 5001</code></pre>
+  <p><strong>Leitura dos parâmetros:</strong></p>
+  <ul><li><code>-l</code>: define um único nome de usuário;</li><li><code>-P</code>: informa o caminho da wordlist;</li><li><code>http-post-form</code>: seleciona o módulo para formulário HTTP POST;</li><li><code>-s</code>: especifica a porta do serviço.</li></ul>
+  <p>A string do formulário define os campos enviados e a condição utilizada para reconhecer uma tentativa inválida. Esse critério precisa corresponder à resposta observada na aplicação.</p>
+
+  <h2 id="challenge2">4. Desafio 2 — Portal de vagas</h2>
+  <p>O segundo serviço, na porta 5002, indicava que a senha estava relacionada a palavras presentes no contexto da empresa. Uma wordlist genérica não aproveitaria essa pista.</p>
+  <p>Foi utilizado o CeWL para coletar palavras do conteúdo público da página e gerar uma lista direcionada:</p>
+  <pre><code>cewl http://MACHINE_IP:5002 \\
+  -d 2 \\
+  -m 3 \\
+  -w words.txt</code></pre>
+  <ul><li><code>-d 2</code>: profundidade máxima de rastreamento;</li><li><code>-m 3</code>: comprimento mínimo das palavras coletadas;</li><li><code>-w</code>: arquivo no qual a lista será salva.</li></ul>
+  <p>Com a lista gerada, o Hydra foi utilizado novamente, agora com o usuário identificado no desafio:</p>
+  <pre><code>hydra \\
+  -l marco \\
+  -P words.txt \\
+  MACHINE_IP \\
+  http-post-form \\
+  "/login:username=^USER^&amp;password=^PASS^:F=Invalid credentials" \\
+  -s 5002</code></pre>
+  <p>O exercício demonstra como o contexto da aplicação pode orientar a construção de uma lista menor e mais relevante.</p>
+
+  <h2 id="challenge3">5. Desafio 3 — Rede social e OSINT</h2>
+  <p>O terceiro desafio apresentava informações associadas ao usuário Marco, incluindo nome, sobrenome, apelido e data de nascimento. Esses elementos poderiam ser utilizados para formular hipóteses sobre padrões de senha.</p>
+  <p>Em vez de combinar os dados manualmente, foi utilizado o CUPP (Common User Passwords Profiler) em modo interativo:</p>
+  <pre><code>python3 cupp.py -i</code></pre>
+  <p>A ferramenta utiliza informações fornecidas pelo operador para produzir combinações prováveis. O resultado foi então utilizado como entrada para novas tentativas no formulário do desafio:</p>
+  <pre><code>hydra \\
+  -l marco \\
+  -P marco.txt \\
+  MACHINE_IP \\
+  http-post-form \\
+  "/login:username=^USER^&amp;password=^PASS^:Invalid credentials." \\
+  -s 5003</code></pre>
+  <p>O ponto central desta etapa não é a quantidade de combinações geradas, mas a relação entre as informações disponíveis e as hipóteses testadas.</p>
+
+  <h2 id="challenge4">6. Desafio 4 — Identificação e quebra de hash</h2>
+  <p>Durante a análise da rede social, foi disponibilizado um hash associado ao nome original de uma imagem. O primeiro passo foi levantar possíveis algoritmos com o HashID:</p>
+  <pre><code>hashid d34a569ab7aaa54dacd715ae64953455d86b768846cd0085ef4e9e7471489b7b</code></pre>
+  <p>Ferramentas de identificação de hash fornecem possibilidades, não uma confirmação absoluta. O formato, o tamanho do digest e o contexto do desafio devem ser considerados em conjunto.</p>
+  <p>Com SHA-256 identificado como o algoritmo compatível com o contexto, foi utilizado o Hashcat em modo de ataque por dicionário:</p>
+  <pre><code>hashcat \\
+  -m 1400 \\
+  -a 0 \\
+  hash.txt \\
+  /usr/share/wordlists/rockyou.txt</code></pre>
+  <ul><li><code>-m 1400</code>: modo correspondente a SHA-256;</li><li><code>-a 0</code>: ataque por dicionário;</li><li><code>hash.txt</code>: arquivo contendo o hash;</li><li>último argumento: wordlist utilizada.</li></ul>
+
+  <h2 id="challenge5">7. Desafio 5 — Autenticação SSH</h2>
+  <p>O último desafio envolvia o acesso SSH ao usuário <code>marco</code>. Uma publicação na rede social descrevia um padrão de senha: uma palavra relacionada à empresa, com capitalização específica, seguida por um ano e um ponto de exclamação.</p>
+  <p>Como o padrão era conhecido, a geração de combinações poderia ser restringida às posições variáveis. Para isso, foi utilizado o Crunch:</p>
+  <pre><code>crunch 13 13 0123456789! \\
+  -t Security20%%! \\
+  -o passlist.txt</code></pre>
+  <ul><li><code>13 13</code>: define o comprimento mínimo e máximo;</li><li><code>-t</code>: estabelece um modelo de caracteres;</li><li><code>%%</code>: representa duas posições numéricas variáveis;</li><li><code>-o</code>: define o arquivo de saída.</li></ul>
+  <p>Com a lista produzida, o Hydra foi direcionado ao serviço SSH do laboratório:</p>
+  <pre><code>hydra \\
+  -l marco \\
+  -P passlist.txt \\
+  ssh://MACHINE_IP</code></pre>
+  <p>Essa etapa ilustra como conhecer a estrutura provável de uma senha reduz o espaço de busca em comparação com uma lista genérica.</p>
+
+  <h2 id="lessons">8. Lições aprendidas</h2>
+  <ul>
+    <li>Reconhecimento e contexto ajudam a produzir wordlists mais relevantes.</li>
+    <li>Uma lista pequena e direcionada pode ser mais útil do que uma lista extensa e genérica.</li>
+    <li>CeWL e CUPP atendem a necessidades diferentes: o primeiro extrai vocabulário de páginas; o segundo gera combinações a partir de informações fornecidas.</li>
+    <li>Hydra automatiza tentativas de autenticação, mas sua efetividade depende da qualidade das hipóteses, da wordlist e da correta identificação da resposta de falha.</li>
+    <li>HashID deve ser tratado como ferramenta de identificação preliminar; o contexto continua sendo necessário.</li>
+    <li>Quando existe um padrão conhecido, a geração direcionada de candidatos reduz o espaço de busca.</li>
+  </ul>
+
+  <h2 id="tools">9. Ferramentas utilizadas</h2>
+  <div class="table-wrap"><table><thead><tr><th>Ferramenta</th><th>Finalidade no laboratório</th></tr></thead><tbody>
+  <tr><td>Hydra</td><td>Automação de tentativas de autenticação em serviços suportados.</td></tr>
+  <tr><td>CeWL</td><td>Coleta de palavras a partir do conteúdo de páginas web.</td></tr>
+  <tr><td>CUPP</td><td>Geração de candidatos a senha com base em informações contextuais.</td></tr>
+  <tr><td>HashID</td><td>Identificação preliminar de possíveis algoritmos de hash.</td></tr>
+  <tr><td>Hashcat</td><td>Recuperação de senhas a partir de hashes.</td></tr>
+  <tr><td>Crunch</td><td>Geração de wordlists com padrões definidos.</td></tr>
+  </tbody></table></div>
+
+  <h2 id="references">10. Referências</h2>
+  <ul>
+    <li><a href="https://tryhackme.com/room/checkmate" target="_blank" rel="noreferrer">TryHackMe — Checkmate</a></li>
+    <li><a href="https://github.com/digininja/CeWL" target="_blank" rel="noreferrer">CeWL — GitHub</a></li>
+    <li><a href="https://github.com/Mebus/cupp" target="_blank" rel="noreferrer">CUPP — GitHub</a></li>
+    <li><a href="https://hashcat.net/" target="_blank" rel="noreferrer">Hashcat — site oficial</a></li>
+    <li><a href="https://github.com/psypanda/hashID" target="_blank" rel="noreferrer">HashID — GitHub</a></li>
+    <li><a href="https://github.com/crunchsec/crunch" target="_blank" rel="noreferrer">Crunch — GitHub</a></li>
+  </ul>
+  <p class="back-bottom"><a href="index.html">← Voltar aos write-ups</a></p>
+</article>
+<aside class="toc"><strong>Nesta página</strong><a href="#overview">Visão geral</a><a href="#initial">Acesso inicial</a><a href="#challenge1">Desafio 1</a><a href="#challenge2">Desafio 2</a><a href="#challenge3">Desafio 3</a><a href="#challenge4">Desafio 4</a><a href="#challenge5">Desafio 5</a><a href="#lessons">Lições aprendidas</a><a href="#tools">Ferramentas</a><a href="#references">Referências</a></aside>
+</main>
+<footer class="site-footer"><span>© <span id="year"></span> Henrique Ferreira · Z00d</span><span>TryHackMe / Checkmate</span></footer>
+</body></html>
